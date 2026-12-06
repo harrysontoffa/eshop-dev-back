@@ -1,11 +1,21 @@
 -- CreateSchema
 CREATE SCHEMA IF NOT EXISTS "public";
+
 -- CreateEnum
 CREATE TYPE "Role" AS ENUM ('ADMIN', 'CLIENT_CONNECTE');
+
 -- CreateEnum
 CREATE TYPE "StatutCommande" AS ENUM ('EN_ATTENTE', 'PAYEE', 'EN_PREPARATION', 'LIVREE', 'ANNULEE', 'ECHOUEE');
+
+-- CreateEnum
+CREATE TYPE "UniteMesure" AS ENUM ('CL', 'L', 'G', 'KG', 'PIECE');
+
+-- CreateEnum
+CREATE TYPE "Origine" AS ENUM ('GERS', 'AVEYRON', 'HAUTE_GARONNE', 'TARN', 'ARIEGE', 'PYRENEES');
+
 -- CreateEnum
 CREATE TYPE "StatutPaiement" AS ENUM ('EN_ATTENTE', 'EN_COURS', 'VALIDE', 'REFUSE');
+
 -- CreateTable
 CREATE TABLE "Utilisateur" (
     "id_utilisateur" UUID NOT NULL,
@@ -115,6 +125,23 @@ CREATE TABLE "LigneCommande" (
 );
 
 -- CreateTable
+CREATE TABLE "Categorie" (
+    "id_categorie" UUID NOT NULL,
+    "nom" TEXT NOT NULL,
+
+    CONSTRAINT "Categorie_pkey" PRIMARY KEY ("id_categorie")
+);
+
+-- CreateTable
+CREATE TABLE "Label" (
+    "id_label" UUID NOT NULL,
+    "nom" TEXT NOT NULL,
+    "icone" TEXT,
+
+    CONSTRAINT "Label_pkey" PRIMARY KEY ("id_label")
+);
+
+-- CreateTable
 CREATE TABLE "Produit" (
     "id_produit" UUID NOT NULL,
     "nom" TEXT NOT NULL,
@@ -122,7 +149,16 @@ CREATE TABLE "Produit" (
     "prix_unitaire" DECIMAL(10,2) NOT NULL,
     "stock" INTEGER NOT NULL,
     "photo_url" TEXT NOT NULL,
+    "origine" "Origine" NOT NULL,
+    "contenance" DECIMAL(10,2) NOT NULL,
+    "unite" "UniteMesure" NOT NULL,
+    "ingredients" TEXT NOT NULL,
+    "allergenes" TEXT NOT NULL,
+    "conservation" TEXT,
+    "created_at" TIMESTAMP(3) NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    "updated_at" TIMESTAMP(3) NOT NULL,
     "id_producteur" UUID NOT NULL,
+    "id_categorie" UUID NOT NULL,
 
     CONSTRAINT "Produit_pkey" PRIMARY KEY ("id_produit")
 );
@@ -143,6 +179,7 @@ CREATE TABLE "Producteur" (
     "nom" TEXT NOT NULL,
     "description" TEXT NOT NULL,
     "specialite" TEXT NOT NULL,
+    "actif" BOOLEAN NOT NULL DEFAULT true,
     "id_utilisateur" UUID NOT NULL,
 
     CONSTRAINT "Producteur_pkey" PRIMARY KEY ("id_producteur")
@@ -189,6 +226,14 @@ CREATE TABLE "NewsletterAbonne" (
     CONSTRAINT "NewsletterAbonne_pkey" PRIMARY KEY ("id_abonne")
 );
 
+-- CreateTable
+CREATE TABLE "_LabelToProduit" (
+    "A" UUID NOT NULL,
+    "B" UUID NOT NULL,
+
+    CONSTRAINT "_LabelToProduit_AB_pkey" PRIMARY KEY ("A","B")
+);
+
 -- CreateIndex
 CREATE UNIQUE INDEX "Utilisateur_mail_key" ON "Utilisateur"("mail");
 
@@ -197,6 +242,15 @@ CREATE UNIQUE INDEX "Page_slug_key" ON "Page"("slug");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "Article_slug_key" ON "Article"("slug");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Categorie_nom_key" ON "Categorie"("nom");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Label_nom_key" ON "Label"("nom");
+
+-- CreateIndex
+CREATE UNIQUE INDEX "Produit_id_producteur_nom_key" ON "Produit"("id_producteur", "nom");
 
 -- CreateIndex
 CREATE UNIQUE INDEX "Favori_id_utilisateur_id_produit_key" ON "Favori"("id_utilisateur", "id_produit");
@@ -209,6 +263,9 @@ CREATE UNIQUE INDEX "Paiement_stripe_session_id_key" ON "Paiement"("stripe_sessi
 
 -- CreateIndex
 CREATE UNIQUE INDEX "NewsletterAbonne_email_key" ON "NewsletterAbonne"("email");
+
+-- CreateIndex
+CREATE INDEX "_LabelToProduit_B_index" ON "_LabelToProduit"("B");
 
 -- AddForeignKey
 ALTER TABLE "Adresse" ADD CONSTRAINT "Adresse_id_utilisateur_fkey" FOREIGN KEY ("id_utilisateur") REFERENCES "Utilisateur"("id_utilisateur") ON DELETE SET NULL ON UPDATE CASCADE;
@@ -250,6 +307,9 @@ ALTER TABLE "LigneCommande" ADD CONSTRAINT "LigneCommande_id_produit_fkey" FOREI
 ALTER TABLE "Produit" ADD CONSTRAINT "Produit_id_producteur_fkey" FOREIGN KEY ("id_producteur") REFERENCES "Producteur"("id_producteur") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
+ALTER TABLE "Produit" ADD CONSTRAINT "Produit_id_categorie_fkey" FOREIGN KEY ("id_categorie") REFERENCES "Categorie"("id_categorie") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
 ALTER TABLE "Favori" ADD CONSTRAINT "Favori_id_utilisateur_fkey" FOREIGN KEY ("id_utilisateur") REFERENCES "Utilisateur"("id_utilisateur") ON DELETE RESTRICT ON UPDATE CASCADE;
 
 -- AddForeignKey
@@ -266,4 +326,10 @@ ALTER TABLE "TraiterPar" ADD CONSTRAINT "TraiterPar_id_paiement_fkey" FOREIGN KE
 
 -- AddForeignKey
 ALTER TABLE "TraiterPar" ADD CONSTRAINT "TraiterPar_id_passerelle_fkey" FOREIGN KEY ("id_passerelle") REFERENCES "PasserellePaiement"("id_passerelle") ON DELETE RESTRICT ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "_LabelToProduit" ADD CONSTRAINT "_LabelToProduit_A_fkey" FOREIGN KEY ("A") REFERENCES "Label"("id_label") ON DELETE CASCADE ON UPDATE CASCADE;
+
+-- AddForeignKey
+ALTER TABLE "_LabelToProduit" ADD CONSTRAINT "_LabelToProduit_B_fkey" FOREIGN KEY ("B") REFERENCES "Produit"("id_produit") ON DELETE CASCADE ON UPDATE CASCADE;
 

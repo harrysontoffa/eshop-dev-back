@@ -9,6 +9,7 @@ export default defineConfig({
     path: "prisma/migrations",
   },
   datasource: {
-    url: process.env["DATABASE_URL"],
+    // CLI Prisma (migrate, studio) : rôle eshop_migration, propriétaire des tables
+    url: process.env["MIGRATION_DATABASE_URL"],
   },
 });
