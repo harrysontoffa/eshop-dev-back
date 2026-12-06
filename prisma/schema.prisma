@@ -26,16 +26,16 @@ model Utilisateur {
   motDePasse    String   @map("mot_de_passe")
   dateCreation  DateTime @default(now()) @map("date_creation")
 
-  pageGereePar            Page[]       @relation("pageGereePar")
-  commandesGereesParAdmin Commande[]   @relation("commandesGereesParAdmin")
-  commandesDuClient       Commande[]   @relation("commandesDuClient")
+  pageGereePar            Page[]      @relation("pageGereePar")
+  commandesGereesParAdmin Commande[]  @relation("commandesGereesParAdmin")
+  commandesDuClient       Commande[]  @relation("commandesDuClient")
   adresse                 Adresse[]
   message                 Message[]
-  articleCreeParAdmin     Article[]    @relation("articleCreeParAdmin")
-  clientEmetAvis          Avis[]       @relation("clientEmetAvis")
-  adminModereAvis         Avis[]       @relation("adminModereAvis")
+  articleCreeParAdmin     Article[]   @relation("articleCreeParAdmin")
+  clientEmetAvis          Avis[]      @relation("clientEmetAvis")
+  adminModereAvis         Avis[]      @relation("adminModereAvis")
   favori                  Favori[]
-  producteur              Producteur[]
+  producteur              Producteur?
 }
 
 model Adresse {
@@ -143,6 +143,36 @@ model LigneCommande {
   produit    Produit  @relation(fields: [idProduit], references: [idProduit])
 }
 
+enum UniteMesure {
+  CL
+  L
+  G
+  KG
+  PIECE
+}
+
+model Categorie {
+  idCategorie String    @id @default(uuid()) @map("id_categorie") @db.Uuid
+  nom         String    @unique
+  produits    Produit[]
+}
+
+enum Origine {
+  GERS
+  AVEYRON
+  HAUTE_GARONNE
+  TARN
+  ARIEGE
+  PYRENEES
+}
+
+model Label {
+  idLabel  String    @id @default(uuid()) @map("id_label") @db.Uuid
+  nom      String    @unique
+  icone    String?
+  produits Produit[]
+}
+
 model Produit {
   idProduit    String  @id @default(uuid()) @map("id_produit") @db.Uuid
   nom          String
@@ -150,12 +180,27 @@ model Produit {
   prixUnitaire Decimal @map("prix_unitaire") @db.Decimal(10, 2)
   stock        Int
   photoUrl     String  @map("photo_url")
+  origine      Origine
+
+  contenance   Decimal     @db.Decimal(10, 2)
+  unite        UniteMesure
+  ingredients  String
+  allergenes   String
+  conservation String?
+  createdAt    DateTime    @default(now()) @map("created_at")
+  updatedAt    DateTime    @updatedAt @map("updated_at")
 
   LigneCommande LigneCommande[]
   favori        Favori[]
   idProducteur  String          @map("id_producteur") @db.Uuid
   producteur    Producteur      @relation(fields: [idProducteur], references: [idProducteur])
-  @@unique([idProducteur,nom]) //unicité d'un produit. un producteur ne peux pas avoir deux produits avec le meme nom mais deux producteurs différents si
+
+  idCategorie String    @map("id_categorie") @db.Uuid
+  categorie   Categorie @relation(fields: [idCategorie], references: [idCategorie])
+
+  labels Label[]
+
+  @@unique([idProducteur, nom]) //unicité d'un produit. un producteur ne peux pas avoir deux produits avec le meme nom mais deux producteurs différents si
 }
 
 model Favori {
@@ -171,12 +216,13 @@ model Favori {
 }
 
 model Producteur {
-  idProducteur String @id @default(uuid()) @map("id_producteur") @db.Uuid
+  idProducteur String  @id @default(uuid()) @map("id_producteur") @db.Uuid
   nom          String
   description  String
   specialite   String
+  actif        Boolean @default(true)
 
-  idUtilisateur String      @map("id_utilisateur") @db.Uuid @unique
+  idUtilisateur String      @unique @map("id_utilisateur") @db.Uuid
   utilisateur   Utilisateur @relation(fields: [idUtilisateur], references: [idUtilisateur])
   produit       Produit[]
 }
