@@ -62,3 +62,6 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 
 # Uploads / Media
 uploads/
+
+# mots de passe des rôles PostgreSQL (fichier local, jamais commité)
+motDePassesUserDatabase.md
